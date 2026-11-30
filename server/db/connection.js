@@ -27,19 +27,23 @@ async function ensureSchema(conn) {
   }
 }
 
-// Test the connection on startup
-async function testConnection() {
-  try {
-    const conn = await pool.getConnection();
-    console.log('✅ MySQL database connected successfully');
-    await ensureSchema(conn);
-    conn.release();
-  } catch (err) {
-    console.error('❌ MySQL connection failed:', err.message);
-    process.exit(1);
+let initializationPromise;
+
+function initializeDatabase() {
+  if (!initializationPromise) {
+    initializationPromise = (async () => {
+      const conn = await pool.getConnection();
+      try {
+        await ensureSchema(conn);
+        console.log('✅ MySQL database connected and schema is ready');
+      } finally {
+        conn.release();
+      }
+    })();
   }
+  return initializationPromise;
 }
 
-testConnection();
+pool.initializeDatabase = initializeDatabase;
 
 module.exports = pool;

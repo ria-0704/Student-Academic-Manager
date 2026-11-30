@@ -108,6 +108,16 @@ PORT=5000
 
 The backend stores uploaded study materials in the configured S3 bucket. On EC2, attach an instance role with access limited to that bucket; do not put AWS access keys in the environment file. For local development, configure AWS credentials using a supported AWS CLI profile.
 
+For deployments, configure `DB_*` to point to the production database. The server checks for the `mock_attempts.answer_type` column before accepting requests and adds it if missing; the database user therefore needs permission to run `ALTER TABLE`. If your hosting database user cannot alter tables, run this once against the database selected by `DB_NAME`:
+
+```sql
+SELECT DATABASE();
+SHOW COLUMNS FROM mock_attempts LIKE 'answer_type';
+-- Only if the column is missing:
+ALTER TABLE mock_attempts
+  ADD COLUMN answer_type ENUM('typed', 'handwritten') NOT NULL DEFAULT 'typed' AFTER status;
+```
+
 ---
 
 ### Step 3: Install Backend Dependencies
